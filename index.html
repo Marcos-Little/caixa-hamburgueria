@@ -91,6 +91,54 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
 #entrada p{color:var(--suave);margin:0 0 20px}
 #entrada .aviso{margin:0;color:var(--tinta)}
 
+select{width:100%;padding:11px 12px;border:1px solid var(--linha);border-radius:var(--raio);background:var(--campo);color:var(--tinta);font:400 1rem var(--corpo)}
+.abas{display:flex;gap:4px;margin-top:14px}
+.abas button{border:0;background:none;color:var(--chapa-suave);padding:8px 14px;font-weight:700}
+.abas button[aria-pressed="true"]{background:var(--mostarda);color:#1d1a18}
+#painel{padding-block:24px 64px;display:flex;flex-direction:column;gap:40px;--positivo:#2a78d6;--negativo:#eb6834}
+@media (prefers-color-scheme:dark){#painel{--positivo:#3987e5;--negativo:#d95926}}
+.filtro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.filtro div{display:flex;align-items:center;gap:6px}
+.filtro button{border:1px solid var(--linha);background:var(--campo);padding:8px 14px;font-weight:600}
+.filtro button[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--fundo)}
+#quando{min-width:11em;text-align:center}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;border-block:2px solid var(--tinta);padding-block:16px}
+.numeros span,.numeros small{display:block;color:var(--suave)}
+.numeros b{font:800 1.5rem var(--display)}
+.moldura{margin-top:12px}
+.escala{display:flex;justify-content:space-between;font-size:.8rem;color:var(--suave);min-height:1.2em}
+#grafico{display:flex;gap:2px}
+#grafico .coluna{flex:1;min-width:0;border:0;border-radius:0;background:none;padding:0;display:flex;flex-direction:column;align-items:stretch}
+#grafico .coluna:hover{background:var(--linha)}
+.area{display:block;position:relative;height:180px}
+.area i{position:absolute;left:0;right:0}
+.zero{height:1px;background:var(--suave)}
+.barraG.positivo{background:var(--positivo);border-radius:2px 2px 0 0}
+.barraG.negativo{background:var(--negativo);border-radius:0 0 2px 2px}
+#grafico small{height:1.6em;font-size:.75rem;color:var(--suave);white-space:nowrap;display:flex;justify-content:center}
+.chaves{display:flex;gap:16px;font-size:.85rem}
+.chaves i{display:inline-block;width:10px;height:10px;margin-right:6px}
+#leitura{margin:8px 0 0;font-weight:600;min-height:3em}
+details{margin-top:4px}
+summary{cursor:pointer;color:var(--suave)}
+.rolagem{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--linha);text-align:right;white-space:nowrap}
+tr>*:first-child{text-align:left}
+#vendidos{list-style:none;margin:12px 0 0;padding:0}
+#vendidos li{display:block;padding:8px 0;border:0}
+#vendidos li div{display:flex;justify-content:space-between;gap:12px}
+#vendidos li i{display:block;height:6px;margin-top:4px;background:var(--positivo,#2a78d6);border-radius:0 2px 2px 0}
+#estoque li{flex-wrap:wrap;gap:8px}
+#estoque .nome{flex:1 1 140px}
+#estoque strong{min-width:3em;text-align:right}
+#estoque input{width:70px;padding:6px 8px}
+#estoque button{border:1px solid var(--linha);background:var(--campo);color:var(--tinta);padding:6px 10px}
+#estoque button.discreto{border-color:transparent;background:none;color:var(--suave)}
+#estoque button.certeza{background:var(--compra);color:var(--fundo)}
+#formEstoque{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;gap:10px;margin-top:12px}
+.suave{color:var(--suave)}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -119,6 +167,11 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
         <h1>Caixa da hamburgueria</h1>
         <button type="button" class="link" id="sair">Sair</button>
       </div>
+      <nav class="abas" aria-label="Abas">
+        <button type="button" data-aba="caixa" aria-pressed="true">Caixa</button>
+        <button type="button" data-aba="painel" aria-pressed="false">Painel</button>
+      </nav>
+      <div id="placarCaixa">
       <div class="periodos" role="group" aria-label="Período">
         <button type="button" data-periodo="hoje" aria-pressed="false">Hoje</button>
         <button type="button" data-periodo="semana" aria-pressed="false">7 dias</button>
@@ -137,10 +190,11 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
       </div>
       <div class="barra" aria-hidden="true"><i id="bcompra"></i><i id="bsobra"></i></div>
       <p id="legenda"></p>
+      </div>
     </div>
   </header>
 
-  <main class="largura corpo">
+  <main class="largura corpo" id="caixa">
     <section class="anotar" aria-label="Nova anotação">
       <form id="form" novalidate>
         <div class="tipo" role="group" aria-label="Tipo de anotação">
@@ -151,14 +205,20 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
         <label for="desc">O que foi
           <input id="desc" autocomplete="off" maxlength="80" placeholder="Ex.: X-burger">
         </label>
+        <label for="alvo" id="campoAlvo" hidden>Somar no estoque
+          <select id="alvo"></select>
+        </label>
         <div class="lado">
+          <label for="qtd">Quantidade
+            <input id="qtd" inputmode="decimal" autocomplete="off" value="1">
+          </label>
           <label for="valor">Valor total (R$)
             <input id="valor" inputmode="decimal" autocomplete="off" placeholder="0,00">
           </label>
-          <label for="data">Data
-            <input id="data" type="date">
-          </label>
         </div>
+        <label for="data">Data
+          <input id="data" type="date">
+        </label>
         <button class="principal" id="salvar" type="submit">Anotar venda</button>
         <p class="aviso" id="aviso" role="status"></p>
       </form>
@@ -170,9 +230,76 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
       <div id="historico"></div>
     </section>
   </main>
+
+  <main class="largura" id="painel" hidden>
+    <div class="filtro">
+      <div role="group" aria-label="Ver por">
+        <button type="button" data-escala="mes" aria-pressed="true">Mês</button>
+        <button type="button" data-escala="ano" aria-pressed="false">Ano</button>
+      </div>
+      <div>
+        <button type="button" id="anterior" aria-label="Período anterior">‹</button>
+        <strong id="quando"></strong>
+        <button type="button" id="proximo" aria-label="Próximo período">›</button>
+      </div>
+    </div>
+
+    <div class="numeros num">
+      <div><span>Vendas</span><b id="pVendas"></b></div>
+      <div><span>Compras</span><b id="pCompras"></b></div>
+      <div><span>Lucro</span><b id="pLucro"></b></div>
+      <div><span id="melhorRotulo"></span><b id="melhor"></b><small id="melhorQuando"></small></div>
+      <div><span id="piorRotulo"></span><b id="pior"></b><small id="piorQuando"></small></div>
+    </div>
+
+    <section>
+      <div class="filtro">
+        <h2 id="tituloGrafico">Lucro por dia</h2>
+        <div class="chaves">
+          <span><i style="background:var(--positivo)"></i>Lucro</span>
+          <span><i style="background:var(--negativo)"></i>Prejuízo</span>
+        </div>
+      </div>
+      <div class="moldura">
+        <div class="escala num"><span id="maximo"></span></div>
+        <div id="grafico"></div>
+        <div class="escala num"><span id="minimo"></span></div>
+      </div>
+      <p id="leitura" class="num" role="status"></p>
+      <details>
+        <summary>Ver em tabela</summary>
+        <div class="rolagem">
+          <table class="num">
+            <thead><tr><th>Quando</th><th>Vendas</th><th>Compras</th><th>Lucro</th></tr></thead>
+            <tbody id="tabela"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section>
+      <h2>O que mais vendeu</h2>
+      <p id="semVendas" class="suave">Nenhuma venda neste período.</p>
+      <ol id="vendidos"></ol>
+    </section>
+
+    <section>
+      <h2>Estoque</h2>
+      <form id="formEstoque" novalidate>
+        <label for="eNome">Item<input id="eNome" maxlength="60" autocomplete="off" placeholder="Ex.: Pão"></label>
+        <label for="eQtd">Quanto tem agora<input id="eQtd" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <label for="eMin">Avisar quando chegar em<input id="eMin" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <button class="principal" type="submit">Adicionar item</button>
+      </form>
+      <p class="aviso" id="avisoEstoque" role="status"></p>
+      <p id="semEstoque" class="suave">Nenhum item no estoque. Adicione o primeiro acima.</p>
+      <ul id="estoque"></ul>
+    </section>
+  </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="painel.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -201,6 +328,46 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
   let dataEditada = false;
   let apagando = null;
   let novo = null;
+  let estoque = [];
+  let unitario = null;
+  let aba = location.hash === '#painel' ? 'painel' : 'caixa';
+
+  const qtd = n => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+  function lerQuantidade(texto, aceitaZero) {
+    const t = texto.trim().replace(',', '.');
+    if (!/^\d+(\.\d{1,3})?$/.test(t)) return null;
+    const n = Number(t);
+    return n > 0 || (aceitaZero && n === 0) ? n : null;
+  }
+  const COLUNAS = 'id,data,tipo,descricao,centavos,criado_em,quantidade,estoque_id';
+  const painel = window.criarPainel({ banco, lista: () => lista, estoque: () => estoque, recarregar: carregarEstoque, reais, lerQuantidade, qtd });
+
+  async function carregarEstoque() {
+    const dono = usuario;
+    const { data, error } = await banco.from('estoque').select('id,nome,quantidade,minimo').order('nome');
+    if (error || usuario !== dono) return;
+    estoque = data;
+    opcoesEstoque();
+    painel.desenhar();
+  }
+
+  function opcoesEstoque() {
+    const s = $('alvo'), antes = s.value;
+    s.textContent = '';
+    s.append(new Option('Não somar', ''));
+    for (const x of estoque) s.append(new Option(x.nome, x.id));
+    s.value = estoque.some(x => x.id === antes) ? antes : '';
+    $('campoAlvo').hidden = tipo !== 'compra' || !estoque.length;
+  }
+
+  function abrir(nome) {
+    aba = nome;
+    $('caixa').hidden = $('placarCaixa').hidden = aba !== 'caixa';
+    $('painel').hidden = aba !== 'painel';
+    document.querySelectorAll('[data-aba]').forEach(o => o.setAttribute('aria-pressed', o.dataset.aba === aba));
+    history.replaceState(null, '', aba === 'painel' ? '#painel' : location.pathname + location.search);
+    if (aba === 'painel') painel.desenhar();
+  }
 
   function lerValor(texto) {
     let t = texto.replace(/R\$|\s/g, '');
@@ -272,7 +439,7 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
       }
       const li = el('li', null, x.id === novo ? 'novo' : '');
       const nome = el('span', x.descricao);
-      nome.append(el('small', x.tipo === 'venda' ? 'Venda' : 'Compra'));
+      nome.append(el('small', (x.tipo === 'venda' ? 'Venda' : 'Compra') + (Number(x.quantidade) !== 1 ? `, ${qtd(x.quantidade)} un.` : '')));
       const valor = el('strong', (x.tipo === 'venda' ? '+ ' : '− ') + reais(x.centavos), 'num ' + (x.tipo === 'venda' ? 'v' : 'c'));
       const b = el('button', apagando === x.id ? 'Confirmar' : 'Apagar', apagando === x.id ? 'certeza' : '');
       b.type = 'button';
@@ -283,6 +450,7 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
     }
     novo = null;
     atalhos();
+    painel.desenhar();
   }
 
   function atalhos() {
@@ -290,7 +458,7 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
     const recentes = [...lista].sort((a, b) => b.criado_em.localeCompare(a.criado_em));
     for (const x of recentes) {
       if (x.tipo !== tipo) continue;
-      const u = usos.get(x.descricao) || { n: 0, centavos: x.centavos };
+      const u = usos.get(x.descricao) || { n: 0, centavos: Math.round(x.centavos / x.quantidade) };
       u.n++;
       usos.set(x.descricao, u);
     }
@@ -301,12 +469,25 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
       b.type = 'button';
       b.onclick = () => {
         $('desc').value = desc;
-        $('valor').value = (u.centavos / 100).toFixed(2).replace('.', ',');
+        unitario = u.centavos;
+        calcular();
         aviso('');
       };
       caixa.append(b);
     });
   }
+
+  // Depois de um atalho, o valor total acompanha a quantidade.
+  function calcular() {
+    const n = lerQuantidade($('qtd').value);
+    if (unitario && n) $('valor').value = (Math.round(unitario * n) / 100).toFixed(2).replace('.', ',');
+  }
+  $('qtd').oninput = calcular;
+  $('valor').oninput = $('desc').oninput = () => unitario = null;
+  $('alvo').onchange = () => {
+    const x = estoque.find(e => e.id === $('alvo').value);
+    if (x && !$('desc').value.trim()) $('desc').value = x.nome;
+  };
 
   function aviso(texto, erro) {
     $('aviso').textContent = texto;
@@ -319,7 +500,7 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
     // O Supabase devolve no máximo 1000 linhas por vez.
     for (let de = 0; ; de += 1000) {
       const { data, error } = await banco.from('lancamentos')
-        .select('id,data,tipo,descricao,centavos,criado_em')
+        .select(COLUNAS)
         .order('criado_em').order('id').range(de, de + 999);
       if (usuario !== dono) return;
       if (error) {
@@ -333,6 +514,7 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
     lista = tudo;
     carregado = true;
     desenhar();
+    await carregarEstoque();
   }
 
   function mostrar(sessao) {
@@ -342,6 +524,8 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
     if (id === usuario) return;
     usuario = id;
     lista = [];
+    estoque = [];
+    opcoesEstoque();
     carregado = false;
     $('senha').value = '';
     $('vazio').textContent = 'Carregando suas anotações…';
@@ -397,6 +581,8 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
     $('salvar').textContent = tipo === 'venda' ? 'Anotar venda' : 'Anotar compra';
     $('desc').placeholder = tipo === 'venda' ? 'Ex.: X-burger' : 'Ex.: Pão';
     aviso('');
+    unitario = null;
+    opcoesEstoque();
     atalhos();
   });
 
@@ -408,23 +594,30 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
     const descricao = $('desc').value.trim();
     const centavos = lerValor($('valor').value);
     const data = dataEditada && $('data').value ? $('data').value : hoje();
+    const quantidade = lerQuantidade($('qtd').value);
+    const estoque_id = tipo === 'compra' && $('alvo').value ? $('alvo').value : null;
+    if (!quantidade) { aviso('Digite a quantidade, como 1 ou 2,5.', true); $('qtd').focus(); return; }
     if (!descricao) { aviso('Escreva o que foi.', true); $('desc').focus(); return; }
     if (!centavos) { aviso('Digite um valor maior que zero, como 10 ou 12,50.', true); $('valor').focus(); return; }
     $('salvar').disabled = true;
     try {
       const resposta = await banco.from('lancamentos')
-        .insert({ data, tipo, descricao, centavos })
-        .select('id,data,tipo,descricao,centavos,criado_em')
+        .insert({ data, tipo, descricao, centavos, quantidade, estoque_id })
+        .select(COLUNAS)
         .single();
       if (resposta.error) throw resposta.error;
       lista.push(resposta.data);
       novo = resposta.data.id;
       $('desc').value = '';
       $('valor').value = '';
+      $('qtd').value = '1';
+      $('alvo').value = '';
+      unitario = null;
       $('data').value = hoje();
       dataEditada = false;
       aviso(`${resposta.data.tipo === 'venda' ? 'Venda' : 'Compra'} anotada: ${descricao}, ${reais(centavos)}.`);
       desenhar();
+      if (estoque_id) await carregarEstoque();
     } catch (e) {
       aviso('Não deu para salvar. Confira a internet e tente de novo.', true);
     }
@@ -441,7 +634,11 @@ li button.certeza{background:var(--compra);color:var(--fundo);font-weight:700}
     if (error) aviso('Não deu para apagar. Tente de novo.', true);
     else { lista = lista.filter(x => x.id !== id); aviso('Anotação apagada.'); }
     desenhar();
+    if (!error) await carregarEstoque();
   };
+
+  document.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => abrir(b.dataset.aba));
+  abrir(aba);
 
   // Ao voltar para o app, busca o que foi anotado em outro aparelho.
   document.addEventListener('visibilitychange', () => {
