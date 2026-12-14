@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caixa da hamburgueria</title>
+<meta name="claude:search" content="Controle financeiro simples para uma hamburgueria. Anote vendas e compras e veja o lucro de hoje, dos últimos 7 dias, do mês ou de todo o período. É um livro-caixa em português, com histórico por dia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: placar do lucro, formulário de anotação, histórico em forma de comanda */
+:root{
+  --fundo:#eef0ec; --papel:#ffffff; --tinta:#1f1a17; --suave:#6b635d; --linha:#d8d9d3;
+  --venda:#2f6b2f; --compra:#b3261e; --mostarda:#f2b01e; --sobre-mostarda:#1f1a17;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --corpo:"Public Sans",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --fundo:#161311; --papel:#211d1a; --tinta:#f3efe9; --suave:#aaa099; --linha:#3a342f;
+  --venda:#7fce7a; --compra:#ff8a7e; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --fundo:#161311; --papel:#211d1a; --tinta:#f3efe9; --suave:#aaa099; --linha:#3a342f;
+  --venda:#7fce7a; --compra:#ff8a7e; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.45 var(--corpo)}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font:800 1.5rem/1.1 var(--display);margin:0}
+h2{font:600 1.1rem var(--display);margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--mostarda);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.caixa{background:var(--papel);border:1px solid var(--linha);border-radius:14px;padding:16px}
+.seg{display:flex;gap:4px;background:var(--papel);border:1px solid var(--linha);border-radius:999px;padding:4px}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:8px 4px;font-weight:600;font-size:.9rem}
+.seg button[aria-pressed="true"]{background:var(--mostarda);color:var(--sobre-mostarda)}
+.placar{text-align:center}
+.placar small{color:var(--suave);font-weight:600}
+#lucro{display:block;font:800 clamp(2.4rem,12vw,3.4rem)/1.15 var(--display);color:var(--venda);overflow-wrap:anywhere}
+#lucro.negativo{color:var(--compra)}
+.totais{display:grid;grid-template-columns:1fr 1fr;border-top:2px dashed var(--linha);margin-top:12px;padding-top:12px;gap:8px}
+.totais b{display:block;font-size:1.2rem}
+.v{color:var(--venda)} .c{color:var(--compra)}
+form{display:flex;flex-direction:column;gap:12px}
+.tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tipo button{border:2px solid var(--linha);background:none;border-radius:10px;padding:12px;font-weight:700}
+.tipo button[data-tipo="venda"][aria-pressed="true"]{border-color:var(--venda);color:var(--venda)}
+.tipo button[data-tipo="compra"][aria-pressed="true"]{border-color:var(--compra);color:var(--compra)}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.85rem;color:var(--suave);min-width:0}
+input{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--linha);border-radius:10px;background:var(--fundo);color:var(--tinta);font-weight:400;font-size:1rem}
+.lado{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.atalhos{display:flex;flex-wrap:wrap;gap:6px}
+.atalhos button{border:1px solid var(--linha);background:none;border-radius:999px;padding:6px 12px;font-size:.85rem}
+#salvar{border:0;border-radius:10px;padding:14px;font-weight:700;background:var(--mostarda);color:var(--sobre-mostarda)}
+#aviso{margin:0;min-height:1.4em;font-size:.9rem;font-weight:600}
+#estado{margin:0;font-size:.85rem;color:var(--suave)}
+.dia{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding-bottom:6px;border-bottom:2px dashed var(--linha);font-weight:700;font-size:.9rem}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--linha)}
+li span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+li span:first-child small{display:block;color:var(--suave)}
+li strong{white-space:nowrap}
+li button{border:1px solid var(--linha);background:none;border-radius:8px;padding:4px 10px;font-size:.8rem;color:var(--suave)}
+li button.certeza{background:var(--compra);border-color:var(--compra);color:var(--papel);font-weight:700}
+#vazio{color:var(--suave);margin:12px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Caixa da hamburgueria</h1>
+
+  <div class="seg" role="group" aria-label="Período">
+    <button type="button" data-periodo="hoje" aria-pressed="false">Hoje</button>
+    <button type="button" data-periodo="semana" aria-pressed="false">7 dias</button>
+    <button type="button" data-periodo="mes" aria-pressed="true">Este mês</button>
+    <button type="button" data-periodo="tudo" aria-pressed="false">Tudo</button>
+  </div>
+
+  <section class="caixa placar" aria-live="polite">
+    <small id="rotulo">Lucro deste mês</small>
+    <span id="lucro" class="num">R$ 0,00</span>
+    <div class="totais">
+      <div><small>Vendas</small><b id="tvendas" class="num v">R$ 0,00</b></div>
+      <div><small>Compras</small><b id="tcompras" class="num c">R$ 0,00</b></div>
+    </div>
+  </section>
+
+  <section class="caixa">
+    <form id="form" novalidate>
+      <div class="tipo" role="group" aria-label="Tipo de anotação">
+        <button type="button" data-tipo="venda" aria-pressed="true">+ Venda</button>
+        <button type="button" data-tipo="compra" aria-pressed="false">− Compra</button>
+      </div>
+      <div class="atalhos" id="atalhos"></div>
+      <label for="desc">O que foi
+        <input id="desc" autocomplete="off" maxlength="80" placeholder="Ex.: X-burger">
+      </label>
+      <div class="lado">
+        <label for="valor">Valor total (R$)
+          <input id="valor" inputmode="decimal" autocomplete="off" placeholder="0,00">
+        </label>
+        <label for="data">Data
+          <input id="data" type="date">
+        </label>
+      </div>
+      <button id="salvar" type="submit" disabled>Anotar venda</button>
+      <p id="aviso" role="status"></p>
+    </form>
+    <p id="estado">Carregando suas anotações…</p>
+  </section>
+
+  <section class="caixa">
+    <h2>Anotações</h2>
+    <p id="vazio">Nada anotado neste período.</p>
+    <div id="historico"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const reais = c => moeda.format(c / 100);
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const hoje = () => iso(new Date());
+
+  // Um documento por dia: { itens: { id: {tipo, desc, centavos, criado} | null } }
+  let dias = {};
+  let loja = null;
+  let periodo = 'mes';
+  let tipo = 'venda';
+  let dataEditada = false;
+  let apagando = null;
+
+  function lerValor(texto) {
+    let t = texto.replace(/R\$|\s/g, '');
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+    const c = Math.round(Number(t) * 100);
+    return c > 0 ? c : null;
+  }
+
+  function todos() {
+    const lista = [];
+    for (const [data, dia] of Object.entries(dias))
+      for (const [id, x] of Object.entries(dia.itens || {}))
+        if (x && Number.isFinite(x.centavos)) lista.push({ ...x, id, data });
+    return lista.sort((a, b) => b.data.localeCompare(a.data) || b.criado - a.criado);
+  }
+
+  function noPeriodo(data) {
+    const h = hoje();
+    if (periodo === 'tudo') return true;
+    if (periodo === 'hoje') return data === h;
+    if (periodo === 'mes') return data.slice(0, 7) === h.slice(0, 7);
+    const inicio = new Date();
+    inicio.setDate(inicio.getDate() - 6);
+    return data >= iso(inicio) && data <= h;
+  }
+
+  function el(tag, texto, classe) {
+    const e = document.createElement(tag);
+    if (texto != null) e.textContent = texto;
+    if (classe) e.className = classe;
+    return e;
+  }
+
+  function desenhar() {
+    const lista = todos().filter(x => noPeriodo(x.data));
+    let vendas = 0, compras = 0;
+    lista.forEach(x => x.tipo === 'venda' ? vendas += x.centavos : compras += x.centavos);
+    const lucro = vendas - compras;
+    $('lucro').textContent = reais(lucro);
+    $('lucro').classList.toggle('negativo', lucro < 0);
+    $('tvendas').textContent = reais(vendas);
+    $('tcompras').textContent = reais(compras);
+    $('rotulo').textContent = { hoje: 'Lucro de hoje', semana: 'Lucro dos últimos 7 dias', mes: 'Lucro deste mês', tudo: 'Lucro total' }[periodo];
+
+    const h = $('historico');
+    h.textContent = '';
+    $('vazio').hidden = lista.length > 0;
+    let dataAtual, ul;
+    for (const x of lista) {
+      if (x.data !== dataAtual) {
+        dataAtual = x.data;
+        const saldo = lista.filter(y => y.data === dataAtual)
+          .reduce((s, y) => s + (y.tipo === 'venda' ? y.centavos : -y.centavos), 0);
+        const cab = el('div', null, 'dia');
+        const [a, m, d] = dataAtual.split('-');
+        cab.append(el('span', dataAtual === hoje() ? 'Hoje' : `${d}/${m}/${a}`),
+                   el('span', `Saldo ${reais(saldo)}`, 'num ' + (saldo < 0 ? 'c' : 'v')));
+        ul = el('ul');
+        h.append(cab, ul);
+      }
+      const li = el('li');
+      const nome = el('span', x.desc);
+      nome.append(el('small', x.tipo === 'venda' ? 'Venda' : 'Compra'));
+      const valor = el('strong', (x.tipo === 'venda' ? '+ ' : '− ') + reais(x.centavos), 'num ' + (x.tipo === 'venda' ? 'v' : 'c'));
+      const b = el('button', apagando === x.id ? 'Confirmar' : 'Apagar', apagando === x.id ? 'certeza' : '');
+      b.type = 'button';
+      b.dataset.id = x.id;
+      b.dataset.data = x.data;
+      b.setAttribute('aria-label', `${b.textContent} ${x.desc}`);
+      li.append(nome, valor, b);
+      ul.append(li);
+    }
+    atalhos();
+  }
+
+  function atalhos() {
+    const usos = new Map();
+    for (const x of todos()) {
+      if (x.tipo !== tipo) continue;
+      const u = usos.get(x.desc) || { n: 0, centavos: x.centavos };
+      u.n++;
+      usos.set(x.desc, u);
+    }
+    const caixa = $('atalhos');
+    caixa.textContent = '';
+    [...usos].sort((a, b) => b[1].n - a[1].n).slice(0, 6).forEach(([desc, u]) => {
+      const b = el('button', `${desc} · ${reais(u.centavos)}`);
+      b.type = 'button';
+      b.onclick = () => {
+        $('desc').value = desc;
+        $('valor').value = (u.centavos / 100).toFixed(2).replace('.', ',');
+        aviso('');
+      };
+      caixa.append(b);
+    });
+  }
+
+  function aviso(texto, erro) {
+    $('aviso').textContent = texto;
+    $('aviso').className = erro ? 'c' : 'v';
+  }
+
+  document.querySelectorAll('[data-periodo]').forEach(b => b.onclick = () => {
+    periodo = b.dataset.periodo;
+    document.querySelectorAll('[data-periodo]').forEach(o => o.setAttribute('aria-pressed', o === b));
+    desenhar();
+  });
+
+  document.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => {
+    tipo = b.dataset.tipo;
+    document.querySelectorAll('[data-tipo]').forEach(o => o.setAttribute('aria-pressed', o === b));
+    $('salvar').textContent = tipo === 'venda' ? 'Anotar venda' : 'Anotar compra';
+    $('desc').placeholder = tipo === 'venda' ? 'Ex.: X-burger' : 'Ex.: Pão';
+    aviso('');
+    atalhos();
+  });
+
+  $('data').value = hoje();
+  $('data').oninput = () => dataEditada = true;
+
+  $('form').onsubmit = async ev => {
+    ev.preventDefault();
+    const desc = $('desc').value.trim();
+    const centavos = lerValor($('valor').value);
+    const data = dataEditada && $('data').value ? $('data').value : hoje();
+    if (!desc) { aviso('Escreva o que foi.', true); $('desc').focus(); return; }
+    if (!centavos) { aviso('Digite um valor maior que zero, como 10 ou 12,50.', true); $('valor').focus(); return; }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const item = { tipo, desc, centavos, criado: Date.now() };
+    $('salvar').disabled = true;
+    try {
+      await loja.gravar(data, id, item);
+      $('desc').value = '';
+      $('valor').value = '';
+      $('data').value = hoje();
+      dataEditada = false;
+      aviso(`${item.tipo === 'venda' ? 'Venda' : 'Compra'} anotada: ${desc}, ${reais(centavos)}.`);
+    } catch (e) {
+      aviso('Não deu para salvar. Confira a internet e tente de novo.', true);
+    }
+    $('salvar').disabled = false;
+  };
+
+  $('historico').onclick = async ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (apagando !== b.dataset.id) { apagando = b.dataset.id; desenhar(); return; }
+    apagando = null;
+    try {
+      await loja.gravar(b.dataset.data, b.dataset.id, null);
+      aviso('Anotação apagada.');
+    } catch (e) {
+      aviso('Não deu para apagar. Tente de novo.', true);
+      desenhar();
+    }
+  };
+
+  function pronto() {
+    $('salvar').disabled = false;
+    $('estado').hidden = true;
+  }
+
+  // Sem o banco online, guarda só neste aparelho.
+  function lojaLocal() {
+    const CHAVE = 'caixa-hamburgueria';
+    try { dias = JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) {}
+    loja = {
+      async gravar(data, id, item) {
+        const novo = { ...dias, [data]: { itens: { ...(dias[data] || {}).itens, [id]: item } } };
+        localStorage.setItem(CHAVE, JSON.stringify(novo));
+        dias = novo;
+        desenhar();
+      }
+    };
+    pronto();
+    $('estado').hidden = false;
+    $('estado').textContent = 'Atenção: as anotações estão sendo salvas só neste aparelho.';
+    desenhar();
+  }
+
+  function lojaOnline(db) {
+    const col = db.collection('dias');
+    let fila = Promise.resolve();
+    loja = {
+      gravar(data, id, item) {
+        const tarefa = fila.then(async () => {
+          const ref = col.doc(data);
+          // update junta os itens, então dois aparelhos não apagam o que o outro anotou
+          if (dias[data] || (await ref.get()).exists) await ref.update({ itens: { [id]: item } });
+          else await ref.set({ data, itens: { [id]: item } });
+        });
+        fila = tarefa.catch(() => {});
+        return tarefa;
+      }
+    };
+    const espera = setTimeout(() => {
+      $('estado').textContent = 'Ainda não deu para buscar suas anotações. Confira a internet.';
+    }, 10000);
+    col.orderBy('data', 'desc').limit(1000).onSnapshot(snap => {
+      dias = {};
+      snap.docs.forEach(d => dias[d.id] = d.data());
+      if (!snap.metadata.fromCache) { clearTimeout(espera); pronto(); }
+      desenhar();
+    }, () => {
+      clearTimeout(espera);
+      $('estado').hidden = false;
+      $('estado').textContent = 'Não foi possível abrir suas anotações. Recarregue a página.';
+    });
+  }
+
+  desenhar();
+  if (window.claude && window.claude.use)
+    window.claude.use('db').then(db => db ? lojaOnline(db) : lojaLocal(), lojaLocal);
+  else lojaLocal();
+})();
+</script>
+</body>
+</html>
